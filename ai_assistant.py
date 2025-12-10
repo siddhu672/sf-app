@@ -1,8 +1,9 @@
 # ai_assistant.py
 import snowflake.connector
-from ollama import chat
+from groq import Groq
 
-# Snowflake connection details
+# --------------- hard-coded secrets (local only) ---------------
+GROQ_API_KEY = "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"
 SNOWFLAKE_CONFIG = {
     "user": "MONESH",
     "password": "GGBUKrdwDEV67$$$",
@@ -13,9 +14,13 @@ SNOWFLAKE_CONFIG = {
     "schema": "CONFIG"
 }
 
-MODEL_NAME = "llama2:latest"  # pick from ollama list
+client = Groq(api_key=GROQ_API_KEY)
 
-def run_snowflake_query(sql):
+# Use supported model
+MODEL_NAME = "llama-3.3-70b-versatile"
+# Or a lighter model if you want speed: MODEL_NAME = "llama-3.1-8b-instant"
+
+def run_snowflake_query(sql: str):
     try:
         conn = snowflake.connector.connect(**SNOWFLAKE_CONFIG)
         cs = conn.cursor()
@@ -28,23 +33,15 @@ def run_snowflake_query(sql):
         return f"Snowflake Error: {str(e)}"
 
 def process(user_input: str):
-    """
-    Processes user input: 
-    - Runs Snowflake queries if input is SQL-like.
-    - Otherwise sends input to Ollama AI and returns **only the text content**.
-    """
-    # Check if the user input is SQL-like
     if user_input.strip().lower().startswith(("select", "show", "describe")):
         return run_snowflake_query(user_input)
 
-    # Otherwise, send to Ollama AI
-    response = chat(
-        model=MODEL_NAME,
-        messages=[{"role": "user", "content": user_input}]
-    )
-
-    # Extract only the AI's message content
-    if hasattr(response, "message") and hasattr(response.message, "content"):
-        return response.message.content
-    else:
-        return "No response from AI."
+    try:
+        resp = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[{"role": "user", "content": user_input}]
+        )
+        # Access message content properly
+        return resp.choices[0].message.content
+    except Exception as e:
+        return f"Groq API Error: {str(e)}"
