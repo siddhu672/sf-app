@@ -8,3 +8,4 @@
 streamlit
 snowflake-connector-python
 ollama
+groq
