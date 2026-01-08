@@ -3,7 +3,7 @@ import snowflake.connector
 from groq import Groq
 
 # --------------- hard-coded secrets (local only) ---------------
-GROQ_API_KEY = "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"
+GROQ_API_KEY = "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"
 SNOWFLAKE_CONFIG = {
     "user": "MONESH",
     "password": "GGBUKrdwDEV67$$$",
